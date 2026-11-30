@@ -413,11 +413,12 @@ export default function Scene3D() {
       }
       sprayGeo.attributes.position.needsUpdate = true;
 
-      // rejektin overboard-poisto: emitointi vain tuotannossa (määrä ~ kapasiteetti), painovoima, pintaan osuessa vaahtorengas
-      const producingNow = s.producing;
-      // yksi RO-linja (<= 63 m³/h) -> poisto vain styrypuolelta (linja 1 / HPP 1); molemmat linjat -> molemmilta puolilta
-      const twoTrains = s.capacity > 63;
-      brineAcc += (producingNow ? (twoTrains ? 70 + s.capacity * 0.45 : 45 + s.capacity * 0.3) : 0) * dt;
+      // rejektin overboard-poisto: emitointi tuotannossa (määrä ~ kapasiteetti) ja flush-ajossa (makeavesihuuhtelu
+      // poistuu brine out -linjaa pitkin molemmin puolin), painovoima, pintaan osuessa vaahtorengas
+      const producingNow = s.producing || s.flushRunning;
+      // yksi RO-linja (<= 63 m³/h) -> poisto vain styrypuolelta (linja 1 / HPP 1); molemmat linjat tai flush -> molemmilta puolilta
+      const twoTrains = s.flushRunning || s.capacity > 63;
+      brineAcc += (s.producing ? (twoTrains ? 70 + s.capacity * 0.45 : 45 + s.capacity * 0.3) : s.flushRunning ? 95 : 0) * dt;
       while (brineAcc >= 1) {
         brineAcc -= 1;
         const p = ports[twoTrains ? brineNext % 2 : 0];

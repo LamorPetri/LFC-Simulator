@@ -5,7 +5,7 @@ import { trend, TrendKey } from './trend';
 import { Level, levelColor, tagLevel } from './tagLevel';
 
 const MONO = "'JetBrains Mono', ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, monospace";
-type Kind = 'feed' | 'perm' | 'brine' | 'cip';
+type Kind = 'feed' | 'perm' | 'brine' | 'cip' | 'flush';
 
 /** Putki: runko + virtausviiva. Katkoviiva liikkuu vain kun linja on käynnissä (on). */
 function Pipe({ d, kind = 'feed', w = 5, dotted = false, on }: { d: string; kind?: Kind; w?: number; dotted?: boolean; on: boolean }) {
@@ -109,12 +109,16 @@ export default function ProcessDiagram({ tagByTag }: { tagByTag: Record<string, 
   const t2 = sim.capacity > 63; // linja 2 käynnistyy vasta kun kapasiteetti ylittää yhden linjan
   const on2 = on && t2;
   const cip = sim.cipRunning;
+  const flush = sim.flushRunning; // makeavesihuuhtelu: oma pumppu, RO stack 1+2 + C1–C4 back-flush
+  const cipOrFlush = cip || flush;
+  const trainKind: Kind = cip ? 'cip' : flush ? 'flush' : 'feed';
+  const outKind: Kind = flush ? 'flush' : 'brine';
   const lv = (tag: string, value: number) => tagLevel(value, tagByTag[tag]);
   const foulLevel: Level = sim.fouling > 70 ? 'alarm' : sim.fouling > 40 ? 'warn' : 'ok';
   const abollLevel: Level = sim.abollDp > 0.65 ? 'alarm' : sim.abollDp > 0.45 ? 'warn' : 'ok';
   const statusFill = v.status === 'good' ? 'var(--perm)' : v.status === 'caution' ? 'var(--warn)' : 'var(--alarm)';
   const statusLabel = v.status === 'good' ? 'SUITABLE AREA' : v.status === 'caution' ? 'CAUTION' : v.status === 'farm' ? 'FISH FARM ZONE' : 'SHALLOW WATER';
-  const [runText, runFill] = on ? ['RUNNING', 'var(--perm)'] : cip ? ['CIP', 'var(--cip)'] : ['STOPPED', 'var(--mut)'];
+  const [runText, runFill] = on ? ['RUNNING', 'var(--perm)'] : cip ? ['CIP', 'var(--cip)'] : flush ? ['FLUSH', 'var(--flush)'] : ['STOPPED', 'var(--mut)'];
   const tankH = 234 * Math.min(1, Math.max(0, tags.LT401 / 100));
 
   return (
@@ -144,17 +148,17 @@ export default function ProcessDiagram({ tagByTag }: { tagByTag: Record<string, 
       <g transform="translate(0,22)">
         {/* ---- putket ensin (laitteiden alle) ---- */}
         <Pipe d="M150 300H672" on={on} />
-        <Pipe d="M672 300V165H812" on={on} />
-        <Pipe d="M672 225H812" on={on} />
-        <Pipe d="M672 300V435H812" on={on2} />
-        <Pipe d="M672 375H812" on={on2} />
+        <Pipe d="M672 300V165H812" kind={trainKind} on={on || cipOrFlush} />
+        <Pipe d="M672 225H812" kind={trainKind} on={on || cipOrFlush} />
+        <Pipe d="M672 300V435H812" kind={trainKind} on={on2 || cipOrFlush} />
+        <Pipe d="M672 375H812" kind={trainKind} on={on2 || cipOrFlush} />
         {/* rejekti: stack -> iSave -> ulos */}
-        <Pipe d="M930 250V274H752V243" kind="brine" w={4} dotted on={on} />
-        <Pipe d="M728 243V289H985" kind="brine" w={4} dotted on={on} />
-        <Pipe d="M930 350V326H752V357" kind="brine" w={4} dotted on={on2} />
-        <Pipe d="M728 357V311H985" kind="brine" w={4} dotted on={on2} />
-        <Pipe d="M985 289V404" kind="brine" w={4} dotted on={on} />
-        <Pipe d="M985 416V560H1150" kind="brine" w={4} dotted on={on} />
+        <Pipe d="M930 250V274H752V243" kind={outKind} w={4} dotted on={on || flush} />
+        <Pipe d="M728 243V289H985" kind={outKind} w={4} dotted on={on || flush} />
+        <Pipe d="M930 350V326H752V357" kind={outKind} w={4} dotted on={on2 || flush} />
+        <Pipe d="M728 357V311H985" kind={outKind} w={4} dotted on={on2 || flush} />
+        <Pipe d="M985 289V404" kind={outKind} w={4} dotted on={on || flush} />
+        <Pipe d="M985 416V560H1150" kind={outKind} w={4} dotted on={on || flush} />
         {/* permeaatti: stack -> mikseri -> tankki */}
         <Pipe d="M962 190H1050V300H1100" kind="perm" on={on} />
         <Pipe d="M962 410H1050V300" kind="perm" on={on2} />
@@ -163,7 +167,12 @@ export default function ProcessDiagram({ tagByTag }: { tagByTag: Record<string, 
         <Pipe d="M1020 470V422" kind="cip" w={3} dotted on={on2} />
         <Pipe d="M455 232V292" kind="cip" w={3} dotted on={on} />
         {/* CIP-kierto */}
-        <Pipe d="M524 596H656V308" kind="cip" w={4} dotted on={cip} />
+        <Pipe d="M524 596H656V520" kind="cip" w={4} dotted on={cip} />
+        {/* yhteinen nousuputki stackkien syottoheaderiin: CIP vihrea, flush vaaleansininen */}
+        <Pipe d="M656 520V308" kind={flush ? 'flush' : 'cip'} w={4} dotted on={cipOrFlush} />
+        {/* flush-kierto: imu CIP-tankista, oma flush-pumppu, paine yhteiseen nousuputkeen */}
+        <Pipe d="M440 596H414" kind="flush" w={4} dotted on={flush} />
+        <Pipe d="M400 582V520H656" kind="flush" w={4} dotted on={flush} />
         <Pipe d="M985 560V646H500V636" kind="cip" w={3} dotted on={cip} />
         <path d="M1150 560l-9 -5v10z" fill="var(--brine)" />
         <Label x={1150} y={548} size={8.5} anchor="end">BRINE OUT</Label>
@@ -203,22 +212,22 @@ export default function ProcessDiagram({ tagByTag }: { tagByTag: Record<string, 
         <Label x={565} y={238}>CARTRIDGE FILTERS</Label>
 
         {/* ---- fresh water back-flush C1–C4: sisään JÄTTÖPÄÄSTÄ (C2/C4, CIP-nousuputkesta), läpi takaperin (C2→C1, C4→C3), ulos TULOPÄÄSTÄ (C1/C3) viemäriin ---- */}
-        <Pipe d="M656 308V269H631" kind="cip" w={4} dotted on={cip} />
-        <Pipe d="M656 321H631" kind="cip" w={4} dotted on={cip} />
-        <Pipe d="M499 269H488V486" kind="cip" w={4} dotted on={cip} />
-        <Pipe d="M499 321H488" kind="cip" w={4} dotted on={cip} />
+        <Pipe d="M656 308V269H631" kind="flush" w={4} dotted on={flush} />
+        <Pipe d="M656 321H631" kind="flush" w={4} dotted on={flush} />
+        <Pipe d="M499 269H488V486" kind="flush" w={4} dotted on={flush} />
+        <Pipe d="M499 321H488" kind="flush" w={4} dotted on={flush} />
         {/* venttiilit: auki vain huuhtelussa (C2- ja C4-jättölinjat + viemäri) */}
-        <path d="M650 283h12l-6 9z M650 301h12l-6 -9z" fill="var(--panel)" stroke={cip ? 'var(--cip)' : 'var(--eqs)'} />
-        <path d="M637 315v12l8 -6z M653 315v12l-8 -6z" fill="var(--panel)" stroke={cip ? 'var(--cip)' : 'var(--eqs)'} />
-        <path d="M482 383h12l-6 9z M482 401h12l-6 -9z" fill="var(--panel)" stroke={cip ? 'var(--cip)' : 'var(--eqs)'} />
+        <path d="M650 283h12l-6 9z M650 301h12l-6 -9z" fill="var(--panel)" stroke={flush ? 'var(--flush)' : 'var(--eqs)'} />
+        <path d="M637 315v12l8 -6z M653 315v12l-8 -6z" fill="var(--panel)" stroke={flush ? 'var(--flush)' : 'var(--eqs)'} />
+        <path d="M482 383h12l-6 9z M482 401h12l-6 -9z" fill="var(--panel)" stroke={flush ? 'var(--flush)' : 'var(--eqs)'} />
         {/* viemärisymboli */}
         <path d="M480 488h16l-5 10h-6z" fill="none" stroke="var(--cip)" />
         <path d="M488 498v6" stroke="var(--cip)" />
         <Label x={648} y={420} size={8} anchor="end">FW BACK-FLUSH IN</Label>
         <Label x={476} y={500} size={8} anchor="end">BACK-FLUSH OUT → DRAIN</Label>
         {/* takaperinvirtaus suodattimien läpi (C2→C1, C4→C3), näkyy vain huuhtelussa */}
-        {cip && (
-          <g stroke="var(--cip)" strokeWidth={2} strokeDasharray="10 8" className="lfc-dash" opacity={0.95}>
+        {flush && (
+          <g stroke="var(--flush)" strokeWidth={2} strokeDasharray="10 8" className="lfc-dash" opacity={0.95}>
             <path d="M629 269H501" fill="none" />
             <path d="M629 321H501" fill="none" />
           </g>
@@ -271,8 +280,14 @@ export default function ProcessDiagram({ tagByTag }: { tagByTag: Record<string, 
         <Bubble x={1084} y={300} text="CT" level={lv('CT-301', tags.CT301)} />
 
         {/* ---- CIP ---- */}
-        <Label x={440} y={528} size={9} anchor="start">CIP + FRESH WATER FLUSH</Label>
-        <path d="M440 536H640" stroke="var(--line)" />
+        <Label x={300} y={500} size={9} anchor="start">CIP + FRESH WATER FLUSH</Label>
+        <path d="M300 508H640" stroke="var(--line)" />
+        <Label x={528} y={538} size={7.5}>FLUSH · RO STACK 1+2 + C1–C4 → BRINE OUT / DRAIN</Label>
+        {/* flush-pumppu (oma pumppu huuhtelulle, sama tankki) */}
+        <circle cx={400} cy={596} r={14} fill="url(#pidEq)" stroke={flush ? 'var(--flush)' : 'var(--eqs)'} />
+        <path d="M395 589l11 7 -11 7z" fill="var(--flush)" opacity={flush ? 1 : 0.5} />
+        <Label x={400} y={626} size={8.5}>FLUSH PUMP</Label>
+        <path d="M394 551h12l-6 9z M394 569h12l-6 -9z" fill="var(--panel)" stroke={flush ? 'var(--flush)' : 'var(--eqs)'} />
         <Eq x={440} y={552} w={84} h={84} r={8} stroke={cip ? 'var(--cip)' : undefined} />
         <path d="M446 596q18 -8 36 0t36 0V630H446Z" fill="var(--cip)" opacity={0.4} />
         <Label x={482} y={568} size={8.5} strong>CIP TANK</Label>
@@ -281,7 +296,7 @@ export default function ProcessDiagram({ tagByTag }: { tagByTag: Record<string, 
         <Label x={562} y={626} size={8.5}>CIP PUMP</Label>
         <Capsule x={606} y={580} w={26} h={32} stroke={cip ? 'var(--cip)' : undefined} />
         <Label x={619} y={626} size={8.5}>CIP FILTER</Label>
-        <path d="M650 330h12l-6 9z M650 348h12l-6 -9z" fill="var(--panel)" stroke={cip ? 'var(--cip)' : 'var(--eqs)'} />
+        <path d="M650 330h12l-6 9z M650 348h12l-6 -9z" fill="var(--panel)" stroke={cipOrFlush ? (flush ? 'var(--flush)' : 'var(--cip)') : 'var(--eqs)'} />
 
         {/* ---- arvokortit instrumenttiensa vieressä ---- */}
         <Card x={108} y={150} tag="FT-101" name="FEED FLOW" value={f(tags.FT101)} unit="m³/h" level={lv('FT-101', tags.FT101)} lead={[172, 300, 172, 194]} />

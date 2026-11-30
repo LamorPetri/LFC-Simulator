@@ -97,6 +97,7 @@
   --bg: #090e1b; --panel: #101930; --line: #22315a; --eq1: #273a66; --eq2: #141f3b; --eqs: #4563a3;
   --hi: rgba(140, 190, 255, 0.18); --txt: #e6ecfa; --mut: #8291b8; --pipe: #243257;
   --feed: #45bdfb; --perm: #35e0c4; --brine: #b59a63; --cip: #63c08a; --warn: #ffb020; --alarm: #ff5263;
+  --flush: #8fd3ff; /* makeavesihuuhtelu (flush-pumppu) */
 }
 .lfc-pid svg text { font-family: inherit; }
 .lfc-pid-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; color: var(--txt); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45); }

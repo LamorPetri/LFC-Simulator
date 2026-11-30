@@ -23,6 +23,10 @@ export interface SimState {
   vesselEval: PointEval;
   producing: boolean;
   cipRunning: boolean;
+  /** Makeavesihuuhtelukiertio (flush-pumppu): RO stack 1+2 sekä C1–C4 back-flush. */
+  flushRunning: boolean;
+  setCip: (on: boolean) => void;
+  setFlush: (on: boolean) => void;
   capacity: number;
   fouling: number;
   abollDp: number;
@@ -71,6 +75,10 @@ export const useSim = create<SimState>((set, get) => ({
   vesselEval: evaluatePoint(START.lat, START.lon),
   producing: false,
   cipRunning: false,
+  flushRunning: false,
+  // yhteinen tankki ja paluulinja: CIP- ja flush-kierto eivät päällekkäin (toisen käynnistys pysäyttää toisen)
+  setCip: (on) => set((s) => ({ cipRunning: on, flushRunning: on ? false : s.flushRunning })),
+  setFlush: (on) => set((s) => ({ flushRunning: on, cipRunning: on ? false : s.cipRunning })),
   capacity: 125,
   fouling: 8,
   abollDp: 0.2,
@@ -123,6 +131,12 @@ export const useSim = create<SimState>((set, get) => ({
       const floor = 2 + Math.sin(Date.now() / 900) * 1.5;
       fouling = Math.max(floor, fouling - (40 * dtS) / 60);
       abollDp = Math.max(0.15, abollDp - (0.3 * dtS) / 60);
+      if (fouling < 50 && get().foulingAlerted) set({ foulingAlerted: false });
+    } else if (s.flushRunning && !s.producing) {
+      // makeavesihuuhtelu: irtonainen lika lähtee osittain (fouling ~6 %/min, pohja 15 %);
+      // suodattimien back-flush palauttaa AquaBollin ΔP:n ja membraanin ΔP laskee foulingin mukana
+      fouling = Math.max(15, fouling - (6 * dtS) / 60);
+      abollDp = Math.max(0.18, abollDp - (0.15 * dtS) / 60);
       if (fouling < 50 && get().foulingAlerted) set({ foulingAlerted: false });
     }
     const noise = (a: number) => (Math.random() - 0.5) * a;
@@ -201,7 +215,7 @@ export const useSim = create<SimState>((set, get) => ({
 export function startProduction(): { evalResult: PointEval; recommendation: string[] } {
   const s = useSim.getState();
   const ev = evaluatePoint(s.vessel.lat, s.vessel.lon);
-  useSim.setState({ producing: true, volume: 0, vesselEval: ev, pendingRecommendation: null, startedAt: Date.now(), cipNeeded: false, cipNeededAlerted: false });
+  useSim.setState({ producing: true, volume: 0, vesselEval: ev, pendingRecommendation: null, startedAt: Date.now(), cipNeeded: false, cipNeededAlerted: false, cipRunning: false, flushRunning: false });
   return { evalResult: ev, recommendation: recommend(ev, 0) };
 }
 

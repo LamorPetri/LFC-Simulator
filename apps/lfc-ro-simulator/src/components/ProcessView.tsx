@@ -81,19 +81,30 @@ export default function ProcessView({ tags, areas, instructionByType, onAfterSto
               </Slider>
               <Text fontWeight="bold" fontSize="lg" minW="110px" textAlign="right" whiteSpace="nowrap" className="lfc-pid-num">{sim.capacity} m³/h</Text>
             </HStack>
-            <HStack mt={4}>
-              <Button
-                width="100%" size="lg"
-                colorScheme={sim.cipRunning ? 'red' : 'teal'}
-                isDisabled={producing}
-                onClick={() => useSim.setState({ cipRunning: !useSim.getState().cipRunning })}
-              >
-                CIP {sim.cipRunning ? 'STOP' : 'START'}
-              </Button>
+            <HStack mt={4} spacing={2}>
+              <Tooltip label={producing ? 'CIP lukittu tuotannon ajaksi — pysäytä tuotanto ensin' : 'CIP-pesu: RO stack 1 & 2 (CIP-pumppu, paluu CIP-tankkiin)'}>
+                <Button
+                  flex="1" size="md"
+                  colorScheme={sim.cipRunning ? 'red' : 'teal'}
+                  isDisabled={producing}
+                  onClick={() => useSim.getState().setCip(!sim.cipRunning)}
+                >
+                  CIP {sim.cipRunning ? 'STOP' : 'START'}
+                </Button>
+              </Tooltip>
+              <Tooltip label={producing ? 'Flush lukittu tuotannon ajaksi — pysäytä tuotanto ensin' : 'Makeavesihuuhtelu: RO stack 1 & 2 + C1–C4 back-flush (flush-pumppu, ulos brine out / viemäriin)'}>
+                <Button
+                  flex="1" size="md"
+                  colorScheme={sim.flushRunning ? 'red' : 'cyan'}
+                  isDisabled={producing}
+                  onClick={() => useSim.getState().setFlush(!sim.flushRunning)}
+                >
+                  FLUSH {sim.flushRunning ? 'STOP' : 'START'}
+                </Button>
+              </Tooltip>
             </HStack>
-            <Tooltip label={producing ? 'CIP lukittu tuotannon ajaksi — pysäytä tuotanto ensin' : 'CIP-kierto RO-stackkeille + fresh water back-flush C1–C4 (sisään jättöpäästä, ulos tulopäästä viemäriin)'}>
-              <Text fontSize="xs" className="lfc-muted" mt={1} cursor="help">CIP interlock: {producing ? 'production running' : sim.cipRunning ? 'circulating' : 'standby'}</Text>
-            </Tooltip>
+            <Text fontSize="xs" className="lfc-muted" mt={1}>CIP · RO stack 1+2 <Text as="span" color={sim.cipRunning ? 'var(--cip)' : 'var(--mut)'} fontWeight={sim.cipRunning ? 700 : 400} ml={1}>{producing ? 'interlock: production running' : sim.cipRunning ? 'circulating · CIP pump' : 'standby'}</Text></Text>
+            <Text fontSize="xs" className="lfc-muted" mt={0.5}>FLUSH · RO stack 1+2 + C1–C4 <Text as="span" color={sim.flushRunning ? 'var(--flush)' : 'var(--mut)'} fontWeight={sim.flushRunning ? 700 : 400} ml={1}>{producing ? 'interlock: production running' : sim.flushRunning ? 'flushing · flush pump' : 'standby'}</Text></Text>
             <Text fontSize="xs" mt={1} className={sim.cipNeeded ? 'lfc-pulse' : 'lfc-muted'} color={sim.cipNeeded ? 'var(--alarm)' : undefined} fontWeight={sim.cipNeeded ? 700 : 400}>
               {producing
                 ? `Produced water ${Math.round((sim.tags.FT201 / sim.capacity) * 100)} % of request · feed ${(sim.tags.FT101 / sim.capacity).toFixed(2)} × request${sim.cipNeeded ? ' — ⚠ CIP REQUIRED' : ''}`

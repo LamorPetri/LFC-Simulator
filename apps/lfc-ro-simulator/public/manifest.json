@@ -1,8 +1,8 @@
 {
   "name": "LFC RO Simulator",
   "description": "Simulation model base for Live Fish Carrier water production: identifies areas suitable for RO water production, alerts when producing near fish farms or on shallows, and gives predictive maintenance instructions (CIP, extended freshwater flush).",
-  "version": "0.26.1",
-  "versionDescription": "3D: rejektin overboard-poisto vain styrypuolelta kun yksi RO-linja kay (<= 63 m3/h), molemmilta puolilta kun molemmat. Aluksen syvays kasvaa makeavesitankin pinnan mukaan (0-100 % -> +0..1,0 m, pehmennetty). Ohjauspaneelissa syvayksen, tankin pinnan ja poistopuolen naytto.",
+  "version": "0.27.0",
+  "versionDescription": "Prosessi: CIP-kierto ja makeavesihuuhtelu (flush) erikseen. CIP (CIP-pumppu) pesaa RO stack 1+2, paluu tankkiin. Flush (oma flush-pumppu, sama CIP-tankki, oma nappi) huuhtelee RO stack 1+2 sekä C1-C4-suodattimet back-flush-periaatteella, poistuu brine out / viemariin. Kierrot ei samanaikaisesti; tuotannon käynnistys pysäyttää molemmat. Flush laskee foulingia osittain ja palauttaa AquaBollin dp:n. 3D: flush-ajossa overboard-poisto molemmin puolin.",
   "appId": "6b001bae6645d8f4a490ad03",
   "config": {
     "fields": {}
