@@ -183,6 +183,7 @@ export enum WorkspaceMembers {
   petri_vnsk_3b1 = "5d8dc07f1bedbb154b3473b1",
   nico_larsen_74e = "5579d000a9bbb6895dbcc74e",
   robert_broman_506 = "68a2bea86cc0abe93f8a3506",
+  niklas_hgstrm_85f = "6087db8f5fee6bfd9ce0c85f",
 }
 
 // Workspace Teams enum - maps team IDs to their names
@@ -209,6 +210,7 @@ export enum HailerMembers {
   petri_vnsk_3b1 = "user_5d8dc07f1bedbb154b3473b1",
   nico_larsen_74e = "user_5579d000a9bbb6895dbcc74e",
   robert_broman_506 = "user_68a2bea86cc0abe93f8a3506",
+  niklas_hgstrm_85f = "user_6087db8f5fee6bfd9ce0c85f",
 
   // Teams
   default_team_757 = "team_6afd55f96c73bd7568e76757",

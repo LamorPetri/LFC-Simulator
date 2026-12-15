@@ -11,7 +11,8 @@ export const teams: HailerTeamUpdatePayload[] = [
     members: [
       WorkspaceMembers.petri_vnsk_3b1,
       WorkspaceMembers.nico_larsen_74e,
-      WorkspaceMembers.robert_broman_506
+      WorkspaceMembers.robert_broman_506,
+      WorkspaceMembers.niklas_hgstrm_85f
     ],
     name: "Default Team"
   }

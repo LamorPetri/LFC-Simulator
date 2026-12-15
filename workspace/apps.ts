@@ -24,7 +24,7 @@ export const apps: HailerAppUpdatePayload[] = [
   },
   {
     _id: "6b001bae6645d8f4a490ad03",
-    description: null,
+    description: "Live Fish Carrier RO water production simulator: 3D scene, HMI process diagram, route with fish-farm keep-out, datalog and reporting.",
     iconGenerator: {
       gradientId: "slate-blue",
       symbolId: "chart-bar-stacked"
@@ -32,6 +32,11 @@ export const apps: HailerAppUpdatePayload[] = [
     members: [
       {
         id: HailerMembers.petri_vnsk_3b1,
+        info: {},
+        permissions: []
+      },
+      {
+        id: HailerMembers.niklas_hgstrm_85f,
         info: {},
         permissions: []
       }
