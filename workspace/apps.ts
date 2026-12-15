@@ -39,6 +39,11 @@ export const apps: HailerAppUpdatePayload[] = [
         id: HailerMembers.niklas_hgstrm_85f,
         info: {},
         permissions: []
+      },
+      {
+        id: HailerMembers.workspace,
+        info: {},
+        permissions: []
       }
     ],
     name: "LFC RO Simulator 🚢",
